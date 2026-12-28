@@ -23,7 +23,8 @@
     vals[id] = v; const r = d.apply(v); return r && r.then ? r.then(() => true) : true;
   }
   window.Knobs = {
-    add(def, apply) { defs.push(Object.assign({}, def, { apply })); vals[def.id] = def.value; },
+    // an asset knob with no accept is a picture (12/6: eye-door, grain-approach, quilled-paper left it out and Tune threw on it)
+    add(def, apply) { defs.push(Object.assign({}, def, { apply }, def.type === 'asset' && !def.accept ? { accept: 'image' } : {})); vals[def.id] = def.value; },
     init() {
       let look = {};
       try { const b = new URLSearchParams(location.search).get('look'); if (b) { const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))); look = j.knobs || {}; } } catch (e) { console.warn('look ignored:', e.message); }   // cap.mjs sends UTF-8 base64: plain atob turned "·" into "Â·"
@@ -34,4 +35,19 @@
   window.__knobs = () => defs.map(({ apply, ...d }) => Object.assign(d, { default: d.value, value: vals[d.id] }));   // value = now, default = the page's own
   window.__setKnob = set;
   window.__look = () => { const o = {}; for (const d of defs) if (vals[d.id] !== d.value) o[d.id] = vals[d.id]; return o; };
+  // Lesson bridge (12/2): learned.html loads pieces from the OTHER loopback name (localhost ↔ 127.0.0.1) so Chrome runs
+  // them in their own process and a piece's bake can't freeze the lesson page's scrolling. Cross-site means no direct
+  // access, so: the piece tells its parent when it is ready, and takes setKnob / renderAt by message. Only our own two
+  // loopback names on this port may talk to it.
+  if (window.parent !== window) {
+    const ok = o => { try { const u = new URL(o); return (u.hostname === '127.0.0.1' || u.hostname === 'localhost') && u.port === location.port; } catch { return false; } };
+    let told = false;
+    const tell = () => { if (told || !window.__ready) return; told = true; window.parent.postMessage({ dig: 'ready' }, '*'); };
+    const poll = setInterval(() => { tell(); if (told) clearInterval(poll); }, 90);
+    addEventListener('message', e => {
+      if (e.source !== window.parent || !ok(e.origin) || !e.data || typeof e.data !== 'object') return;
+      if (e.data.dig === 'setKnob') set(String(e.data.k), e.data.v);
+      else if (e.data.dig === 'renderAt' && window.renderAt) window.renderAt(+e.data.t);
+    });
+  }
 })();
