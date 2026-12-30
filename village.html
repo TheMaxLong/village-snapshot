@@ -1774,12 +1774,12 @@ const hud = { crumb: document.getElementById('crumb'), stats: document.getElemen
 let hudDirty = true, hudCache = '';
 document.querySelectorAll('#ecos a').forEach(a => { const e = a.dataset.eco; if (PUBLIC && e === 'misfit') return a.remove();
   const u = new URLSearchParams(); u.set('eco', e); if (PUBLIC) u.set('public', '1'); if (fixedTime) u.set('t', tparam); a.href = '?' + u; a.classList.toggle('on', e === ECO); });
-// ← Globe: back to this ecosystem's globe. Local door: the map checkout this feed serves under /map/; public door:
-// none, the map is private since 12/30/2026. The HARK map has no slug, Personal is ?map=personal-systems (the map repo's maps-manifest.json); the misfit
+// ← Globe: back to this ecosystem's globe. Local door: the map checkout this feed serves under /map/; public door: the map's
+// public site. The HARK map has no slug, Personal is ?map=personal-systems (the map repo's maps-manifest.json); the misfit
 // island has no globe. Inside the globe's dive (this page in its iframe) it asks the globe to dive back out (its Esc).
 const globeLink = document.getElementById('globeLink');
-{ const slug = ECO === 'personal' ? '?map=personal-systems' : '', base = '/map/globe.html';
-  if (PUBLIC || ECO === 'misfit') globeLink.style.display = 'none'; else { globeLink.href = base + slug; globeLink.title = 'Back to the globe'; }
+{ const slug = ECO === 'personal' ? '?map=personal-systems' : '', base = PUBLIC ? 'https://themaxlong.github.io/HARK-System-Map/globe.html' : '/map/globe.html';
+  if (ECO === 'misfit') globeLink.style.display = 'none'; else { globeLink.href = base + slug; globeLink.title = 'Back to the globe'; }
   globeLink.addEventListener('click', e => { if (!window.frameElement) return; e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); }); }
 const refreshBtn = document.getElementById('refreshBtn');
 if (!(PRIVATE && ECO === 'hark')) refreshBtn.style.display = 'none';
